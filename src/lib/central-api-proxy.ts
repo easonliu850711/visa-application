@@ -1,6 +1,10 @@
 import { NextRequest } from 'next/server';
 
-const CORE_API_BASE = (process.env.CENTRAL_API_BASE_URL || 'http://127.0.0.1:3005').replace(/\/+$/, '');
+const CORE_API_BASE = (
+  process.env.CENTRAL_API_BASE_URL ||
+  process.env.API_CORE_BASE_URL ||
+  'http://127.0.0.1:4005'
+).replace(/\/+$/, '');
 const CORE_API_KEY = process.env.CENTRAL_API_KEY || process.env.X_IMORI_API_KEY || '';
 
 function toCoreUrl(path: string) {
