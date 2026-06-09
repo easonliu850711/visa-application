@@ -19,7 +19,7 @@ import PredictionReportV5 from '../components/v5/PredictionReportV5';
 import type { BureauInfo } from '../types';
 import type { V5Output } from '../lib/v5/engine';
 
-const MODEL_RELEASED_AT = '2026-05-29';
+const MODEL_RELEASED_AT = '2026-06-09';
 const MODEL_VERSION = 'V7.5';
 const API_PREFIX = '/visa-application';
 
@@ -48,22 +48,29 @@ export default function HomePage() {
       setBureauError(null);
 
       try {
-        const res = await fetch(`${API_PREFIX}/api/e-stat`, { cache: 'no-store' });
+		  const res = await fetch(`${API_PREFIX}/api/e-stat`, {
+			cache: 'no-store'
+		  });
 
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
+		  if (!res.ok) {
+			throw new Error(`HTTP ${res.status}`);
+		  }
 
-        const data = await res.json();
+		  const data = await res.json();
 
-        if (!cancelled) {
-          if (data.bureaus?.length > 0) {
-            setBureaus(data.bureaus);
-          } else {
-            setBureauError('目前無可用入管局資料');
-          }
-        }
-      } catch (e: any) {
+		  if (!cancelled) {
+			const bureauList =
+			  data?.data?.bureaus ??
+			  data?.bureaus ??
+			  [];
+
+			if (bureauList.length > 0) {
+			  setBureaus(bureauList);
+			} else {
+			  setBureauError('目前無可用入管局資料');
+			}
+		  }
+		} catch (e: any) {
         if (!cancelled) {
           console.warn('Failed to load bureaus:', e);
           setBureauError('入管局清單載入失敗，請確認 API 路徑或 e-Stat 連線狀態');
