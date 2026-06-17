@@ -6,4 +6,4 @@ node_modules
 .next
 
 data
-*.log
+*.logtsconfig.tsbuildinfo
