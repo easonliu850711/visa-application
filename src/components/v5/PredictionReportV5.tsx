@@ -10,7 +10,6 @@ import {
   TrendingUp,
   Users,
   Info,
-  CalendarDays,
   Activity,
   ExternalLink,
   BarChart3,
@@ -58,6 +57,20 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+function NatureBadge({ kind }: { kind: 'actual' | 'derived' | 'estimated' }) {
+  const styles = {
+    actual: 'bg-emerald-50 border-emerald-200 text-emerald-700',
+    derived: 'bg-cyan-50 border-cyan-200 text-cyan-700',
+    estimated: 'bg-amber-50 border-amber-200 text-amber-700',
+  } as const;
+  const labels = { actual: '實際', derived: '衍生', estimated: '推算' } as const;
+  return (
+    <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${styles[kind]}`}>
+      {labels[kind]}
+    </span>
+  );
+}
+
 function StatCard({
   label,
   value,
@@ -65,6 +78,7 @@ function StatCard({
   color = 'text-slate-800',
   subtitle,
   precision,
+  badge,
 }: {
   label: string;
   value: number | string;
@@ -72,6 +86,7 @@ function StatCard({
   color?: string;
   subtitle?: string;
   precision?: string;
+  badge?: React.ReactNode;
 }) {
   const displayValue = typeof value === 'number' ? value.toLocaleString() : value;
 
@@ -80,6 +95,7 @@ function StatCard({
       <div className="flex items-center gap-2 text-slate-400 text-xs mb-1.5">
         <Icon className="w-3.5 h-3.5" />
         {label}
+        {badge}
       </div>
       <div className={`text-lg font-bold ${color}`}>
         {displayValue}
@@ -209,8 +225,9 @@ function RangePanel({ result }: { result: V5Output }) {
       <div className="flex items-center gap-2 mb-1">
         <Clock className="w-4 h-4 text-emerald-600" />
         <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">預測區間（總處理天數）</span>
+        <NatureBadge kind="estimated" />
       </div>
-      <p className="text-xs text-slate-500 mb-4">實際處理時間預期落在以下區間內；中間情境只是區間內的一個參考點，不是保證值。</p>
+      <p className="text-xs text-slate-500 mb-4">實際處理時間預期落在以下區間內；中間情境只是區間內的一個參考點，不是保證值。區間由樂觀／中間／保守三種處理速度情境構成，各情境的依據速度見下方情境卡。</p>
       <div className="flex items-end justify-between gap-3 mb-2">
         <div className="text-left">
           <div className="text-[10px] text-slate-400">樂觀</div>
@@ -239,24 +256,138 @@ function RangePanel({ result }: { result: V5Output }) {
   );
 }
 
-function BaselineNote() {
-  const [total, setTotal] = useState<number | null>(null);
+interface ContributionStats {
+  rawTotal: number;
+  usedTotal: number;
+  excluded: { duplicate: number; impossible: number; overLimit: number; total: number };
+  longCases: number;
+  overall: { n: number; median: number; mean: number; min: number; max: number } | null;
+  byBureau: { bureau: string; n: number; median: number | null }[];
+  applyPeriod: { from: string; to: string } | null;
+  withEstimate: { count: number; firstAt: string | null };
+  updatedAt: string | null;
+}
+
+let statsPromise: Promise<ContributionStats | null> | null = null;
+
+function fetchContributionStats(): Promise<ContributionStats | null> {
+  if (!statsPromise) {
+    statsPromise = fetch('/visa-application/api/contribute')
+      .then(res => res.json())
+      .then(data => (data?.data?.stats ?? null) as ContributionStats | null)
+      .catch(() => null);
+  }
+  return statsPromise;
+}
+
+function useContributionStats() {
+  const [stats, setStats] = useState<ContributionStats | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/visa-application/api/contribute')
-      .then(res => res.json())
-      .then(data => {
-        const t = data?.data?.total;
-        if (!cancelled && typeof t === 'number') setTotal(t);
-      })
-      .catch(() => {});
+    fetchContributionStats().then(s => {
+      if (!cancelled) setStats(s);
+    });
     return () => { cancelled = true; };
   }, []);
 
+  return stats;
+}
+
+function BaselineNote() {
+  const stats = useContributionStats();
+
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600 leading-relaxed">
-      預測誤差基線：使用者回報{total !== null ? `共 ${total.toLocaleString()} 件` : '持續累積中'}；含伺服器端預測值的誤差樣本自 2026-12-08 起開始累積，目前仍在基線建立階段，累積足夠樣本後才會進行分局校準。請以區間理解預測結果，不要把單一數字視為確定日期。
+      {stats ? (
+        <>
+          預測誤差基線（與推算分開計算）：原始回報 {stats.rawTotal.toLocaleString()} 件、用於實際天數統計{' '}
+          {stats.usedTotal.toLocaleString()} 件、含伺服器端預測值的誤差樣本 {stats.withEstimate.count.toLocaleString()} 件
+          （自 2026-12-08 起累積）。誤差樣本目前仍在建立階段，累積足夠樣本後才會進行分局校準。
+          回報資料不會即時改變推算結果。請以區間理解推算，不要把單一數字視為確定日期。
+        </>
+      ) : (
+        <>
+          預測誤差基線：含伺服器端預測值的誤差樣本自 2026-12-08 起開始累積，目前仍在基線建立階段，
+          累積足夠樣本後才會進行分局校準。回報資料不會即時改變推算結果。請以區間理解推算結果，不要把單一數字視為確定日期。
+        </>
+      )}
+    </div>
+  );
+}
+
+const BUREAU_LABELS: Record<string, string> = {
+  yokohama: '横浜',
+  tokyo: '東京',
+  'tokyo-pure': '東京（横浜除外・推定）',
+  osaka: '大阪',
+  'osaka-pure': '大阪（神戸除外・推定）',
+};
+
+function ActualStatsSection() {
+  const stats = useContributionStats();
+  if (!stats || !stats.overall) return null;
+
+  const major = stats.byBureau.filter(b => b.median !== null);
+  const minor = stats.byBureau.filter(b => b.median === null);
+  const minorN = minor.reduce((acc, b) => acc + b.n, 0);
+  const periodText = stats.applyPeriod
+    ? `申請 ${stats.applyPeriod.from.slice(0, 7)} – ${stats.applyPeriod.to.slice(0, 7)}`
+    : '申請期間不明';
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <div className="flex items-center gap-2 mb-1">
+        <span className="text-sm font-bold text-slate-900">已結案回報的實際審查天數</span>
+        <NatureBadge kind="actual" />
+      </div>
+      <p className="text-xs text-slate-500 leading-relaxed mb-4">
+        由已收到結果的申請者自願回報；每件為申請日至結果日的實際天數，未經任何推算。
+      </p>
+
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-3 mb-4">
+        <div>
+          <div className="text-[10px] text-slate-400">中位數（用於統計 {stats.overall.n.toLocaleString()} 件）</div>
+          <div className="text-3xl font-black text-slate-900">
+            {stats.overall.median.toLocaleString()}
+            <span className="text-sm font-normal ml-1 text-slate-400">天</span>
+          </div>
+        </div>
+        <div className="text-xs text-slate-500 leading-relaxed">
+          平均 {stats.overall.mean.toLocaleString()} 天<br />
+          範圍 {stats.overall.min.toLocaleString()} – {stats.overall.max.toLocaleString()} 天
+        </div>
+      </div>
+
+      {(major.length > 0 || minorN > 0) && (
+        <div className="space-y-1.5 mb-4 text-xs text-slate-600">
+          {major.map(b => (
+            <div key={b.bureau} className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+              <span className="text-slate-700">{BUREAU_LABELS[b.bureau] ?? b.bureau}</span>
+              <span>
+                中位 {b.median!.toLocaleString()} 天
+                <span className="text-slate-400 ml-2">n={b.n.toLocaleString()}</span>
+              </span>
+            </div>
+          ))}
+          {minorN > 0 && (
+            <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+              <span className="text-slate-700">其他分局（樣本不足，不單獨統計）</span>
+              <span className="text-slate-400">共 {minorN.toLocaleString()} 件</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="rounded-lg bg-slate-50 border border-slate-100 px-3 py-2 text-[11px] text-slate-500 leading-relaxed">
+        資料說明：原始回報 {stats.rawTotal.toLocaleString()} 件｜用於統計 {stats.usedTotal.toLocaleString()} 件｜
+        未計入 {stats.excluded.total.toLocaleString()} 件（重複 {stats.excluded.duplicate.toLocaleString()}、
+        不可能值 {stats.excluded.impossible.toLocaleString()}、超過 1095 天 {stats.excluded.overLimit.toLocaleString()}）｜
+        {periodText}
+        {stats.updatedAt ? `｜更新：${stats.updatedAt}` : ''}
+        {stats.longCases > 0 ? <><br />含 {stats.longCases.toLocaleString()} 件超過 2 年的長案（計入統計，僅在此標示）。</> : null}
+        {stats.usedTotal < 30 ? <><br />⚠️ 樣本仍少，數字會隨新回報明顯變動。</> : null}
+      </div>
     </div>
   );
 }
@@ -326,14 +457,31 @@ export default function PredictionReportV5({ result }: Props) {
         </div>
       </div>
 
-            <RangePanel result={result} />
-      <BaselineNote />
+      <div className="space-y-6">
+        <div>
+          <div className="flex items-center gap-2">
+            <h3 className="text-base font-black text-slate-900">你的推算結果</h3>
+            <NatureBadge kind="estimated" />
+          </div>
+          <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+            依你輸入的分局與申請日，以官方處理速度模擬；是估算，不是官方公布的日期。
+          </p>
+          <div className="rounded-xl bg-slate-50 border border-slate-200 px-4 py-2.5 mt-3 text-xs text-slate-600">
+            你的輸入：{result.bureau}・申請日 {result.userApplyDate}・已等待{' '}
+            <span className="font-bold text-slate-800">{result.alreadyWaitedDays.toLocaleString()} 天</span>
+            （依你輸入的申請日計算）
+          </div>
+        </div>
+
+        <RangePanel result={result} />
+        <BaselineNote />
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
         <div className="flex items-center gap-2 mb-4">
           <Clock className="w-4 h-4 text-emerald-600" />
           <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
             {isNearFinal ? '目前狀態' : '目前預估'}
           </span>
+          <NatureBadge kind="estimated" />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -364,6 +512,7 @@ export default function PredictionReportV5({ result }: Props) {
           <p className="text-sm text-slate-500">
             中間推估日期：<span className="font-semibold text-slate-700">{result.estimatedCompletionDate}</span>
           </p>
+          <p className="text-[11px] text-slate-400 mt-1">上方兩個單點數字是中間情境的參考點，請以預測區間為主。</p>
 
           {isNearFinal && (
             <p className="text-sm text-amber-700 mt-2 leading-relaxed">
@@ -375,55 +524,20 @@ export default function PredictionReportV5({ result }: Props) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <ScenarioCard title="樂觀" {...result.prediction.optimistic} />
-        <ScenarioCard title="中間" {...result.prediction.moderate} highlight />
-        <ScenarioCard title="保守" {...result.prediction.conservative} />
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <StatCard label="申請時等待基準" value={result.queuePositionAtApply} icon={Database} color="text-amber-600" subtitle={`基準月份：${result.applyMonth}`} />
-        <StatCard label="申請後已完成量" value={result.processedAfterApply} icon={TrendingUp} color="text-emerald-700" subtitle="公開統計與推估月份合計" />
-        <StatCard label="目前估計剩餘量" value={result.remainingBacklog} icon={Users} color="text-blue-600" subtitle="用於換算等待時間的參考量" />
-        <StatCard label="已等待" value={result.alreadyWaitedDays} icon={CalendarDays} color="text-cyan-600" precision="天" subtitle={`申請日：${result.userApplyDate}`} />
-      </div>
-
-      <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-800 leading-relaxed">
-        圖表顯示最新 6 個已公開的實際統計月份；尚未公開月份的推估值僅用於等待時間換算與下方表格標示，不納入圖表趨勢。
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <MonthlyInflowOutflowChart data={actualTrend} />
-        <BacklogTrendChart data={actualTrend} />
-        <PermitBreakdownChart data={actualTrend} />
-        <PermitRateChart data={actualTrend} />
-      </div>
-
-      <CompactTable result={result} />
-
-      {result.bureauRanking?.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <BureauBacklogRankingChart data={result.bureauRanking} />
-          <BureauPressureIndexChart data={result.bureauRanking} />
-          <BureauProcessedRankingChart data={result.bureauRanking} />
-          <div className="bg-white rounded-2xl border border-slate-200 p-4">
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900 mb-3">
-              <BarChart3 className="w-4 h-4 text-cyan-600" />
-              各局處理壓力列表
-            </div>
-            <div className="space-y-2 max-h-64 overflow-auto pr-1">
-              {result.bureauRanking.slice(0, 12).map(row => (
-                <div key={row.bureauCode} className="grid grid-cols-4 gap-2 text-[11px] text-slate-500 border-b border-slate-100 pb-2 last:border-0">
-                  <span className="text-slate-700">{row.bureau}</span>
-                  <span>受理 {row.receivedTotal.toLocaleString()}</span>
-                  <span>完成 {row.processed.toLocaleString()}</span>
-                  <span className="text-rose-600">約 {row.estimatedMonthsByLatestSpeed} 月量</span>
-                </div>
-              ))}
-            </div>
-          </div>
+      <div>
+        <p className="text-[11px] text-slate-400 mb-2">以下情境卡的天數為「自今日起的剩餘天數」，與上方預測區間的「總處理天數」口徑不同。</p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <ScenarioCard title="樂觀" {...result.prediction.optimistic} />
+          <ScenarioCard title="中間" {...result.prediction.moderate} highlight />
+          <ScenarioCard title="保守" {...result.prediction.conservative} />
         </div>
-      )}
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+        <StatCard label="申請時等待基準" value={result.queuePositionAtApply} icon={Database} color="text-amber-600" subtitle={`基準月份：${result.applyMonth}`} badge={result.applyMonthDataMode === 'estimated_from_latest_stats' ? <NatureBadge kind="estimated" /> : <NatureBadge kind="derived" />} />
+        <StatCard label="申請後已完成量" value={result.processedAfterApply} icon={TrendingUp} color="text-emerald-700" subtitle="公開統計與推估月份合計（含推估月份，未拆分）" badge={<NatureBadge kind="estimated" />} />
+        <StatCard label="目前估計剩餘量" value={result.remainingBacklog} icon={Users} color="text-blue-600" subtitle="用於換算等待時間的參考量" badge={<NatureBadge kind="estimated" />} />
+      </div>
 
       <div className="bg-white rounded-xl p-3">
         <div className="flex items-center gap-1.5 text-slate-400 text-xs mb-2">
@@ -437,7 +551,7 @@ export default function PredictionReportV5({ result }: Props) {
           <div><span className="text-slate-400">受理総数</span><br />{result.applyMonthReceivedTotal.toLocaleString()} 件</div>
           <div><span className="text-slate-400">旧受</span><br />{result.applyMonthOldReceived.toLocaleString()} 件</div>
           <div><span className="text-slate-400">新受</span><br />{result.applyMonthNewReceived.toLocaleString()} 件</div>
-          <div><span className="text-slate-400">當月位置</span><br />{result.applyDayRatio}%</div>
+          <div><span className="text-slate-400">當月位置（衍生比率）</span><br />{result.applyDayRatio}%</div>
         </div>
         {result.applyMonthDataBasis && (
           <div className="mt-2 text-[10px] text-slate-500 leading-relaxed border-t border-slate-200 pt-2">
@@ -449,6 +563,61 @@ export default function PredictionReportV5({ result }: Props) {
             {result.projectionBasis}
           </div>
         )}
+      </div>
+      </div>
+
+      <div className="space-y-6">
+        <div>
+          <div className="flex items-center gap-2">
+            <h3 className="text-base font-black text-slate-900">實際數據（非推演）</h3>
+            <NatureBadge kind="actual" />
+          </div>
+          <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+            以下數字來自政府公開統計與已結案的真實回報，沒有經過推算。
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-800 leading-relaxed">
+          圖表顯示最新 6 個已公開的實際統計月份；尚未公開月份的推估值僅用於等待時間換算與下方表格標示，不納入圖表趨勢。
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <MonthlyInflowOutflowChart data={actualTrend} />
+          <BacklogTrendChart data={actualTrend} />
+          <PermitBreakdownChart data={actualTrend} />
+          <PermitRateChart data={actualTrend} />
+        </div>
+
+        <CompactTable result={result} />
+
+        {result.bureauRanking?.length > 0 && (
+          <div>
+            <p className="text-[11px] text-slate-400 mb-2">受理、完成、未済為官方實際統計；處理壓力指數與「約 X 月量」為推算衍生值。</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <BureauBacklogRankingChart data={result.bureauRanking} />
+              <BureauPressureIndexChart data={result.bureauRanking} />
+              <BureauProcessedRankingChart data={result.bureauRanking} />
+              <div className="bg-white rounded-2xl border border-slate-200 p-4">
+                <div className="flex items-center gap-2 text-sm font-bold text-slate-900 mb-3">
+                  <BarChart3 className="w-4 h-4 text-cyan-600" />
+                  各局處理壓力列表
+                </div>
+                <div className="space-y-2 max-h-64 overflow-auto pr-1">
+                  {result.bureauRanking.slice(0, 12).map(row => (
+                    <div key={row.bureauCode} className="grid grid-cols-4 gap-2 text-[11px] text-slate-500 border-b border-slate-100 pb-2 last:border-0">
+                      <span className="text-slate-700">{row.bureau}</span>
+                      <span>受理 {row.receivedTotal.toLocaleString()}</span>
+                      <span>完成 {row.processed.toLocaleString()}</span>
+                      <span className="text-rose-600 inline-flex items-center gap-1">約 {row.estimatedMonthsByLatestSpeed} 月量 <NatureBadge kind="estimated" /></span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <ActualStatsSection />
       </div>
 
       {result.warnings?.length > 0 && (
@@ -466,6 +635,7 @@ export default function PredictionReportV5({ result }: Props) {
         </div>
         <p className="text-xs text-slate-500 leading-relaxed">
           e-Stat 政府統計「出入国管理統計」統計表 ID 0003449073。模型使用公開表中的受理旧受、新受、既済與未済欄位建立隊伍推估；網站僅顯示推估結果與統計證據，不保證個案實際通知日。
+          另一資料來源為訪客自願回報的實際審查天數（見上方「實際數據」區）：統計前會以（分局、申請日、結果日）去重並排除小於 1 天或超過 1095 天的不可能值，排除件數公開標示於該區；回報不影響推算結果。
         </p>
         <p className="text-[10px] text-slate-400 mt-1 break-all">{result.dataSourceUrl}</p>
       </div>
