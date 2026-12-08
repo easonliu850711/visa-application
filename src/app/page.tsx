@@ -217,7 +217,7 @@ export default function HomePage() {
           <div className="flex md:hidden flex-wrap justify-center gap-2 mt-4 text-[10px] text-slate-600">
             <span className="bg-white px-2 py-1 rounded-full border border-slate-200">更版日 {MODEL_RELEASED_AT}</span>
             <span className="bg-white px-2 py-1 rounded-full border border-slate-200">e-Stat 0003449073</span>
-            <span className="bg-white px-2 py-1 rounded-full border border-slate-200">累積 {analytics?.total?.toLocaleString() ?? '—'} / 今日 {analytics?.today?.toLocaleString() ?? '—'}</span>
+            <span className="bg-white px-2 py-1 rounded-full border border-slate-200">網站瀏覽 累積 {analytics?.total?.toLocaleString() ?? '—'} / 今日 {analytics?.today?.toLocaleString() ?? '—'}</span>
           </div>
         </div>
 
@@ -307,10 +307,10 @@ export default function HomePage() {
               貢獻數據
             </div>
             <h2 className="text-xl font-black text-slate-800">
-              你的實際經驗，能讓預測更準確
+              分享你的實際審查天數
             </h2>
             <p className="text-sm text-slate-600 mt-2 max-w-lg mx-auto">
-              如果你已取得永住許可，填寫申請日與結果日，幫助我們校正預測模型。
+              如果你已取得永住結果，填寫申請日與結果日；回報將用於統計實際審查天數與校驗預測誤差。
             </p>
           </div>
           <div className="max-w-md mx-auto">
@@ -329,7 +329,7 @@ export default function HomePage() {
             <span>·</span>
 				<span className="bg-white px-2.5 py-1.5 rounded-full border border-slate-200 flex items-center gap-1 shadow-sm">
 					<Eye className="w-3 h-3 text-indigo-500" />
-						累積 {analytics?.total?.toLocaleString() ?? '—'} / 今日 {analytics?.today?.toLocaleString() ?? '—'}
+						網站瀏覽 累積 {analytics?.total?.toLocaleString() ?? '—'} / 今日 {analytics?.today?.toLocaleString() ?? '—'}
             </span>
           </div>
         </footer>

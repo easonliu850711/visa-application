@@ -44,13 +44,9 @@ export default function ContributionForm({ bureaus }: Props) {
         {};
 
       if (res.ok && payload?.success !== false) {
-        const actualDays = contributionData?.actualDays ?? payload?.actualDays;
-
         setResult({
           success: true,
-          message: actualDays
-            ? `感謝你的協助！你提供的資料（${actualDays} 天）已收到，幫助審查時間的推估更準確 🙏`
-            : '感謝你的協助！你提供的資料已收到，幫助審查時間的推估更準確 🙏',
+          message: '感謝你的協助！你提供的資料已收到，將用於統計實際審查天數與校驗預測誤差 🙏',
         });
       } else {
         setResult({
