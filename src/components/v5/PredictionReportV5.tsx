@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -196,6 +197,70 @@ function CompactTable({ result }: { result: V5Output }) {
   );
 }
 
+function RangePanel({ result }: { result: V5Output }) {
+  const optTotal = getEstimatedTotalDays(result.userApplyDate, result.prediction.optimistic.date);
+  const modTotal = getEstimatedTotalDays(result.userApplyDate, result.prediction.moderate.date);
+  const consTotal = getEstimatedTotalDays(result.userApplyDate, result.prediction.conservative.date);
+  const span = Math.max(1, consTotal - optTotal);
+  const modPct = Math.min(95, Math.max(5, ((modTotal - optTotal) / span) * 100));
+
+  return (
+    <div className="bg-white rounded-3xl border border-emerald-200 shadow-sm p-6">
+      <div className="flex items-center gap-2 mb-1">
+        <Clock className="w-4 h-4 text-emerald-600" />
+        <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">預測區間（總處理天數）</span>
+      </div>
+      <p className="text-xs text-slate-500 mb-4">實際處理時間預期落在以下區間內；中間情境只是區間內的一個參考點，不是保證值。</p>
+      <div className="flex items-end justify-between gap-3 mb-2">
+        <div className="text-left">
+          <div className="text-[10px] text-slate-400">樂觀</div>
+          <div className="text-xl font-black text-slate-700">{optTotal.toLocaleString()}<span className="text-xs font-normal ml-1 text-slate-400">天</span></div>
+          <div className="text-[10px] text-slate-400">{result.prediction.optimistic.date}</div>
+        </div>
+        <div className="text-center">
+          <div className="text-[10px] text-emerald-600 font-bold">中間情境（參考點）</div>
+          <div className="text-xl font-black text-emerald-700">{modTotal.toLocaleString()}<span className="text-xs font-normal ml-1 text-emerald-500">天</span></div>
+          <div className="text-[10px] text-emerald-600/70">{result.prediction.moderate.date}</div>
+        </div>
+        <div className="text-right">
+          <div className="text-[10px] text-slate-400">保守</div>
+          <div className="text-xl font-black text-slate-700">{consTotal.toLocaleString()}<span className="text-xs font-normal ml-1 text-slate-400">天</span></div>
+          <div className="text-[10px] text-slate-400">{result.prediction.conservative.date}</div>
+        </div>
+      </div>
+      <div className="relative h-2.5 rounded-full bg-gradient-to-r from-cyan-200 via-emerald-300 to-amber-300">
+        <div
+          className="absolute -top-1 w-4 h-4 rounded-full bg-emerald-600 border-2 border-white shadow"
+          style={{ left: `calc(${modPct}% - 8px)` }}
+          title="中間情境"
+        />
+      </div>
+    </div>
+  );
+}
+
+function BaselineNote() {
+  const [total, setTotal] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/visa-application/api/contribute')
+      .then(res => res.json())
+      .then(data => {
+        const t = data?.data?.total;
+        if (!cancelled && typeof t === 'number') setTotal(t);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600 leading-relaxed">
+      預測誤差基線：使用者回報{total !== null ? `共 ${total.toLocaleString()} 件` : '持續累積中'}；含伺服器端預測值的誤差樣本自 2026-12-08 起開始累積，目前仍在基線建立階段，累積足夠樣本後才會進行分局校準。請以區間理解預測結果，不要把單一數字視為確定日期。
+    </div>
+  );
+}
+
 export default function PredictionReportV5({ result }: Props) {
   const actualTrend = result.publicTrend?.length ? result.publicTrend : (result.recentTrend || []).filter(row => !row.estimated);
   const isNearFinal = result.status === 'near_final_stage';
@@ -261,6 +326,8 @@ export default function PredictionReportV5({ result }: Props) {
         </div>
       </div>
 
+            <RangePanel result={result} />
+      <BaselineNote />
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
         <div className="flex items-center gap-2 mb-4">
           <Clock className="w-4 h-4 text-emerald-600" />
@@ -272,7 +339,7 @@ export default function PredictionReportV5({ result }: Props) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-center">
             <div className="text-xs text-slate-500 font-bold tracking-wider mb-2">預估總耗時</div>
-            <div className="text-4xl md:text-5xl font-black text-slate-800 leading-none">
+            <div className="text-2xl md:text-3xl font-bold text-slate-800 leading-none">
               {getEstimatedTotalDays(result.userApplyDate, result.estimatedCompletionDate).toLocaleString()}
               <span className="text-base font-bold ml-1 text-slate-500">天</span>
             </div>
@@ -283,7 +350,7 @@ export default function PredictionReportV5({ result }: Props) {
 
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
             <div className="text-xs text-emerald-700 font-bold tracking-wider mb-2">預估仍需等待</div>
-            <div className="text-4xl md:text-5xl font-black text-emerald-700 leading-none">
+            <div className="text-2xl md:text-3xl font-bold text-emerald-700 leading-none">
               {result.estimatedDays.toLocaleString()}
               <span className="text-base font-bold ml-1 text-emerald-600">天</span>
             </div>
