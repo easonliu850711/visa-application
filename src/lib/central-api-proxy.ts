@@ -51,12 +51,14 @@ async function proxyToCore(method: 'GET' | 'POST', path: string, body?: string, 
     headers.set('x-imori-api-key', key);
   }
 
-  // POST /api/visa/contribute makes api-core run the prediction engine plus
-  // an e-Stat fetch (observed 5-20s end to end, worst case ~20s), which the
-  // old flat 10s timeout could abort mid-flight (504 to the user while
-  // api-core still saved the report). Only that path is widened, to 60s;
-  // every other proxied path keeps the 10s timeout.
-  const timeoutMs = path === '/api/visa/contribute' ? 60000 : 10000;
+  // POST /api/visa/contribute and POST /api/visa/prediction/v5 both make
+  // api-core run the prediction engine plus an e-Stat fetch (observed
+  // 5-20s end to end, worst case ~20s), which the old flat 10s timeout
+  // could abort mid-flight (504 to the user while api-core still saved
+  // the report). Only those two paths are widened, to 60s; every other
+  // proxied path keeps the 10s timeout.
+  const timeoutMs =
+    path === '/api/visa/contribute' || path === '/api/visa/prediction/v5' ? 60000 : 10000;
   const signal = AbortSignal.timeout(timeoutMs);
   try {
     const upstream = await fetch(`${origin}${path}`, {
