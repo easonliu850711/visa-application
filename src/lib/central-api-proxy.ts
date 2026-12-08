@@ -36,10 +36,12 @@ async function proxyToCore(method: 'GET' | 'POST', path: string, body?: string, 
     headers.set('x-imori-api-key', CORE_API_KEY);
   }
 
-  // POST /api/visa/contribute makes api-core run the prediction engine plus
-  // an e-Stat fetch (observed 5-20s end to end), so only that path gets an
-  // explicit 60s timeout; all other paths keep the previous fetch defaults.
-  const timeoutMs = path === '/api/visa/contribute' ? 60000 : undefined;
+  // POST /api/visa/contribute and POST /api/visa/prediction/v5 both make
+  // api-core run the prediction engine plus an e-Stat fetch (observed
+  // 5-20s end to end), so only those paths get an explicit 60s timeout;
+  // all other paths keep the previous fetch defaults.
+  const timeoutMs =
+    path === '/api/visa/contribute' || path === '/api/visa/prediction/v5' ? 60000 : undefined;
   const upstream = await fetch(toCoreUrl(path), {
     method,
     headers,
