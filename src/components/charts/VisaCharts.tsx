@@ -72,7 +72,7 @@ export function MonthlyInflowOutflowChart({ data }: { data: TrendRow[] }) {
     <ChartCard
       title="新受 vs 既済"
       description="比較最近月份每月新增案件與完成審查量。完成量低於新受時，隊伍通常會變長。"
-      footer="資料來源：e-Stat 0003449073｜欄位：受理_新受、既済_総数｜推估月份會在表格中標示。"
+      footer="資料來源：e-Stat｜欄位：受理_新受、既済_総数｜推估月份會在表格中標示。"
       icon={BarChart3}
     >
       <ResponsiveContainer width="100%" height="100%">
@@ -95,7 +95,7 @@ export function BacklogTrendChart({ data }: { data: TrendRow[] }) {
     <ChartCard
       title="未済趨勢"
       description="觀察月末仍未處理案件量。線往上代表積壓增加，往下代表隊伍正在被消化。"
-      footer="資料來源：e-Stat 0003449073｜欄位：未済。"
+      footer="資料來源：e-Stat｜欄位：未済。"
       icon={LineIcon}
     >
       <ResponsiveContainer width="100%" height="100%">
@@ -116,7 +116,7 @@ export function PermitBreakdownChart({ data }: { data: TrendRow[] }) {
     <ChartCard
       title="許可 / 不許可 / その他"
       description="把完成審查的案件拆成許可、不許可與其他，讓處理結果結構更透明。"
-      footer="資料來源：e-Stat 0003449073｜欄位：既済_許可、既済_不許可、既済_その他。"
+      footer="資料來源：e-Stat｜欄位：既済_許可、既済_不許可、既済_その他。"
       icon={Activity}
     >
       <ResponsiveContainer width="100%" height="100%">
@@ -204,7 +204,7 @@ export function BureauProcessedRankingChart({ data }: { data: RankingRow[] }) {
       dataKey="processed"
       title="各局既済處理量"
       description="最新月份完成審查量。值越大，表示該局單月處理能力較高。"
-      footer="資料來源：e-Stat 0003449073｜欄位：既済_総数。"
+      footer="資料來源：e-Stat｜欄位：既済_総数。"
       icon={BarChart3}
     />
   );

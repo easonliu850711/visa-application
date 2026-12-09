@@ -5,9 +5,6 @@ import {
   BookUser,
   AlertTriangle,
   BarChart3,
-  CalendarDays,
-  Database,
-  Eye,
   Sparkles,
   RefreshCw,
   HeartHandshake,
@@ -15,20 +12,11 @@ import {
 
 import UserInputForm from '../components/UserInputForm';
 import ContributionForm from '../components/ContributionForm';
-import PredictionReportV5 from '../components/v5/PredictionReportV5';
+import PredictionReportV5, { MethodNotesSection } from '../components/v5/PredictionReportV5';
 import type { BureauInfo } from '../types';
 import type { V5Output } from '../lib/v5/engine';
 
-const MODEL_RELEASED_AT = '2026-06-09';
-const MODEL_VERSION = 'V7.5';
 const API_PREFIX = '/visa-application';
-
-type AnalyticsSummary = {
-  total: number;
-  today: number;
-  date: string;
-  lastUpdated: string | null;
-};
 
 function unwrapApiData<T = any>(payload: any): T {
   if (payload && typeof payload === 'object') {
@@ -64,7 +52,6 @@ export default function HomePage() {
   const [hasSearched, setHasSearched] = useState(false);
   const [v5Result, setV5Result] = useState<V5Output | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,18 +96,12 @@ export default function HomePage() {
     }
 
     async function trackVisit() {
+      // 瀏覽計數僅供後台統計，頁面不再顯示（瘦身規格 D3）。
       try {
-        const res = await fetch(`${API_PREFIX}/api/analytics/visit`, {
+        await fetch(`${API_PREFIX}/api/analytics/visit`, {
           method: 'POST',
           cache: 'no-store',
         });
-
-        const payload = await res.json().catch(() => null);
-        const analyticsPayload = unwrapApiData<AnalyticsSummary>(payload);
-
-        if (res.ok && analyticsPayload) {
-          setAnalytics(analyticsPayload);
-        }
       } catch (e) {
         console.warn('Failed to track visit:', e);
       }
@@ -187,17 +168,8 @@ export default function HomePage() {
             </div>
             <div>
               <span className="font-black text-sm tracking-tight text-slate-900">Visa Predictor</span>
-              <div className="text-[10px] text-slate-500">更新日 {MODEL_RELEASED_AT}</div>
+              <div className="text-[10px] text-slate-500">日本永住申請審查進度預估</div>
             </div>
-          </div>
-
-          <div className="hidden md:flex items-center gap-2 text-[10px] text-slate-600">
-            <span className="bg-white px-2.5 py-1.5 rounded-full border border-slate-200 flex items-center gap-1 shadow-sm">
-              <CalendarDays className="w-3 h-3 text-teal-500" /> 更版日 {MODEL_RELEASED_AT}
-            </span>
-            <span className="bg-white px-2.5 py-1.5 rounded-full border border-slate-200 flex items-center gap-1 shadow-sm">
-              <Database className="w-3 h-3 text-sky-500" /> e-Stat 0003449073
-            </span>
           </div>
         </div>
       </header>
@@ -214,11 +186,6 @@ export default function HomePage() {
           <p className="text-slate-600 text-sm mt-4 max-w-2xl mx-auto leading-relaxed">
             以 e-Stat 公開統計與近期處理趨勢為基礎，提供永住申請等待期間的區間推估。公開資料與推估資料會分開標示，方便判斷可信度。
           </p>
-          <div className="flex md:hidden flex-wrap justify-center gap-2 mt-4 text-[10px] text-slate-600">
-            <span className="bg-white px-2 py-1 rounded-full border border-slate-200">更版日 {MODEL_RELEASED_AT}</span>
-            <span className="bg-white px-2 py-1 rounded-full border border-slate-200">e-Stat 0003449073</span>
-            <span className="bg-white px-2 py-1 rounded-full border border-slate-200">網站瀏覽 累積 {analytics?.total?.toLocaleString() ?? '—'} / 今日 {analytics?.today?.toLocaleString() ?? '—'}</span>
-          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
@@ -318,19 +285,18 @@ export default function HomePage() {
           </div>
         </div>
 
+        {v5Result && !isLoading && !error && (
+          <MethodNotesSection result={v5Result} />
+        )}
+
         <footer className="mt-12 text-center">
           <p className="text-xs text-slate-500 leading-relaxed max-w-2xl mx-auto">
-            ⚖️ 本網站使用 e-Stat 政府統計「出入国管理統計」統計表 ID 0003449073 作為資料來源，並以近期處理趨勢推估等待區間。結果僅供參考，不保證個案實際通知日。
+            ⚖️ 本網站使用 e-Stat 政府統計「出入国管理統計」作為資料來源，並以近期處理趨勢推估等待區間。結果僅供參考，不保證個案實際通知日。
           </p>
           <div className="mt-4 text-[11px] text-slate-400 flex flex-wrap justify-center gap-3">
             <span>Made with 🌸 by Studio Imori</span>
             <span>·</span>
             <span className="flex items-center gap-1">📧 imori850711@gmail.com</span>
-            <span>·</span>
-				<span className="bg-white px-2.5 py-1.5 rounded-full border border-slate-200 flex items-center gap-1 shadow-sm">
-					<Eye className="w-3 h-3 text-indigo-500" />
-						網站瀏覽 累積 {analytics?.total?.toLocaleString() ?? '—'} / 今日 {analytics?.today?.toLocaleString() ?? '—'}
-            </span>
           </div>
         </footer>
       </main>
