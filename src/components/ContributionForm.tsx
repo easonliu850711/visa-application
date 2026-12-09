@@ -70,17 +70,17 @@ export default function ContributionForm({ bureaus }: Props) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="card-light rounded-3xl p-5 space-y-4">
+    <form onSubmit={handleSubmit} className="card-light rounded-3xl p-5 sm:p-6 space-y-4">
       {/* 入管局選擇 */}
       <div>
-        <label className="block text-xs font-bold text-slate-700 mb-1.5">
+        <label className="block text-sm font-bold text-slate-700 mb-1.5">
           申請入管局
         </label>
         <select
           value={bureau}
           onChange={(e) => setBureau(e.target.value)}
           required
-          className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400"
+          className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm shadow-sm transition focus:outline-none focus:ring-2 focus:ring-teal-100 focus:border-teal-500"
         >
           <option value="">選擇入管局</option>
           {bureaus.map((b) => (
@@ -93,7 +93,7 @@ export default function ContributionForm({ bureaus }: Props) {
 
       {/* 申請日期 */}
       <div>
-        <label className="block text-xs font-bold text-slate-700 mb-1.5">
+        <label className="block text-sm font-bold text-slate-700 mb-1.5">
           申請日期
         </label>
         <input
@@ -102,13 +102,13 @@ export default function ContributionForm({ bureaus }: Props) {
           onChange={(e) => setApplyDate(e.target.value)}
           required
           max={new Date().toISOString().split('T')[0]}
-          className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400"
+          className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm shadow-sm transition focus:outline-none focus:ring-2 focus:ring-teal-100 focus:border-teal-500"
         />
       </div>
 
       {/* 結果日期 */}
       <div>
-        <label className="block text-xs font-bold text-slate-700 mb-1.5">
+        <label className="block text-sm font-bold text-slate-700 mb-1.5">
           收到結果日期
         </label>
         <input
@@ -117,7 +117,7 @@ export default function ContributionForm({ bureaus }: Props) {
           onChange={(e) => setResultDate(e.target.value)}
           required
           max={new Date().toISOString().split('T')[0]}
-          className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400"
+          className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm shadow-sm transition focus:outline-none focus:ring-2 focus:ring-teal-100 focus:border-teal-500"
         />
       </div>
 
@@ -125,7 +125,7 @@ export default function ContributionForm({ bureaus }: Props) {
       <button
         type="submit"
         disabled={loading}
-        className="w-full py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-sky-500 text-white text-sm font-bold hover:from-teal-600 hover:to-sky-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full py-3 rounded-2xl bg-gradient-to-r from-teal-500 to-sky-500 text-white text-sm font-black shadow-lg shadow-teal-500/20 hover:from-teal-400 hover:to-sky-400 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none active:scale-[0.98]"
       >
         {loading ? '送出中…' : '送出資料'}
       </button>

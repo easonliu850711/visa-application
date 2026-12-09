@@ -202,7 +202,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-8">
+      <main className="max-w-6xl mx-auto px-4 py-8 sm:py-10">
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 text-[11px] text-teal-700 bg-teal-50 border border-teal-200 px-3 py-1 rounded-full mb-3 shadow-sm">
             <Sparkles className="w-3 h-3" />
@@ -223,7 +223,7 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
           <div className="md:col-span-2">
-            <div className="card-light rounded-3xl p-5">
+            <div className="card-light rounded-3xl p-5 sm:p-6">
               <h2 className="text-sm font-black text-slate-800 mb-4 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-teal-400 inline-block" />
                 申請資訊
@@ -264,7 +264,7 @@ export default function HomePage() {
           </div>
 
           <div className="md:col-span-3">
-            <div className="card-light rounded-3xl p-5 min-h-[340px]">
+            <div className="card-light rounded-3xl p-5 sm:p-6 min-h-[340px]">
               <h2 className="text-sm font-black text-slate-800 mb-4 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
                 預測報告

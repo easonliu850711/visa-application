@@ -47,7 +47,7 @@ export default function UserInputForm({ bureaus, onSubmit, isLoading }: UserInpu
           value={selectedBureau}
           onChange={e => setSelectedBureau(e.target.value)}
           disabled={isLoading}
-          className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 focus:border-teal-400 focus:ring-2 focus:ring-teal-100 transition disabled:opacity-50 appearance-none cursor-pointer shadow-sm min-w-0"
+          className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition disabled:opacity-50 appearance-none cursor-pointer shadow-sm min-w-0"
         >
           {bureaus.map(b => (
             <option key={b.code} value={b.code}>{b.name}</option>
@@ -75,7 +75,7 @@ export default function UserInputForm({ bureaus, onSubmit, isLoading }: UserInpu
           max={defaultDate}
           onChange={e => setSelectedDate(e.target.value)}
           disabled={isLoading}
-          className="block w-full max-w-full min-w-0 box-border px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 focus:border-teal-400 focus:ring-2 focus:ring-teal-100 transition disabled:opacity-50 shadow-sm appearance-none [-webkit-appearance:none]"
+          className="block w-full max-w-full min-w-0 box-border px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 focus:border-teal-500 focus:ring-2 focus:ring-teal-100 transition disabled:opacity-50 shadow-sm appearance-none [-webkit-appearance:none]"
         />
         <p className="text-xs text-slate-500 mt-1.5">
           預設為今天。若申請月尚未公開，系統會以最新公開月份推估，並在結果中標示。
