@@ -65,7 +65,7 @@ function NatureBadge({ kind }: { kind: 'actual' | 'derived' | 'estimated' }) {
   } as const;
   const labels = { actual: '實際', derived: '衍生', estimated: '推算' } as const;
   return (
-    <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${styles[kind]}`}>
+    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold leading-none tracking-wide ${styles[kind]}`}>
       {labels[kind]}
     </span>
   );
@@ -91,8 +91,8 @@ function StatCard({
   const displayValue = typeof value === 'number' ? value.toLocaleString() : value;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-      <div className="flex items-center gap-2 text-slate-400 text-xs mb-1.5">
+    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <div className="flex items-center gap-2 text-slate-500 text-xs font-medium mb-1.5">
         <Icon className="w-3.5 h-3.5" />
         {label}
         {badge}
@@ -101,7 +101,7 @@ function StatCard({
         {displayValue}
         {precision && <span className="text-xs text-slate-400 ml-1">{precision}</span>}
       </div>
-      {subtitle && <div className="text-[10px] text-slate-500 mt-1 leading-relaxed">{subtitle}</div>}
+      {subtitle && <div className="text-[11px] text-slate-600 mt-1 leading-relaxed">{subtitle}</div>}
     </div>
   );
 }
@@ -151,7 +151,7 @@ function ScenarioCard({ title, days, date, basis, dailyRate, highlight }: {
   const dateState = getScenarioDateState(date);
 
   return (
-    <div className={`rounded-xl p-4 border transition ${highlight ? 'bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-200 shadow-md shadow-emerald-100' : 'bg-white border-slate-200 shadow-sm'}`}>
+    <div className={`rounded-2xl p-4 border transition ${highlight ? 'bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-200 shadow-md shadow-emerald-100' : 'bg-white border-slate-200 shadow-sm'}`}>
       <div className="text-xs text-slate-400 mb-1">{title}</div>
       <div className="flex items-end justify-between gap-3">
         <div>
@@ -174,7 +174,7 @@ function CompactTable({ result }: { result: V5Output }) {
   if (rows.length === 0) return null;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-4">
+    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
       <div className="flex items-center gap-2 text-sm font-bold text-slate-900 mb-3">
         <LineIcon className="w-4 h-4 text-cyan-600" />
         最近 6 個月統計列表
@@ -197,7 +197,7 @@ function CompactTable({ result }: { result: V5Output }) {
             {rows.map(row => (
               <tr key={row.month} className="border-b border-slate-100 last:border-0">
                 <td className="py-2 pr-3 text-slate-700 font-mono">{row.month}</td>
-                <td className="py-2 pr-3">{row.estimated ? <span className="inline-flex rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-amber-700">推估</span> : <span className="inline-flex rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-emerald-700">公開</span>}</td>
+                <td className="py-2 pr-3">{row.estimated ? <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold leading-none tracking-wide text-amber-700">推估</span> : <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold leading-none tracking-wide text-emerald-700">公開</span>}</td>
                 <td className="py-2 pr-3 text-right">{row.receivedTotal.toLocaleString()}</td>
                 <td className="py-2 pr-3 text-right">{row.oldReceived.toLocaleString()}</td>
                 <td className="py-2 pr-3 text-right">{row.applications.toLocaleString()}</td>
@@ -221,7 +221,7 @@ function RangePanel({ result }: { result: V5Output }) {
   const modPct = Math.min(95, Math.max(5, ((modTotal - optTotal) / span) * 100));
 
   return (
-    <div className="bg-white rounded-3xl border border-emerald-200 shadow-sm p-6">
+    <div className="bg-white rounded-3xl border border-emerald-200 shadow-sm p-4 sm:p-6">
       <div className="flex items-center gap-2 mb-1">
         <Clock className="w-4 h-4 text-emerald-600" />
         <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">預測區間（總處理天數）</span>
@@ -230,7 +230,7 @@ function RangePanel({ result }: { result: V5Output }) {
       <p className="text-xs text-slate-500 mb-4">實際處理時間預期落在以下區間內；中間情境只是區間內的一個參考點，不是保證值。區間由樂觀／中間／保守三種處理速度情境構成，各情境的依據速度見下方情境卡。</p>
       <div className="flex items-end justify-between gap-3 mb-2">
         <div className="text-left">
-          <div className="text-[10px] text-slate-400">樂觀</div>
+          <div className="text-[10px] font-medium text-slate-500">樂觀</div>
           <div className="text-xl font-black text-slate-700">{optTotal.toLocaleString()}<span className="text-xs font-normal ml-1 text-slate-400">天</span></div>
           <div className="text-[10px] text-slate-400">{result.prediction.optimistic.date}</div>
         </div>
@@ -240,7 +240,7 @@ function RangePanel({ result }: { result: V5Output }) {
           <div className="text-[10px] text-emerald-600/70">{result.prediction.moderate.date}</div>
         </div>
         <div className="text-right">
-          <div className="text-[10px] text-slate-400">保守</div>
+          <div className="text-[10px] font-medium text-slate-500">保守</div>
           <div className="text-xl font-black text-slate-700">{consTotal.toLocaleString()}<span className="text-xs font-normal ml-1 text-slate-400">天</span></div>
           <div className="text-[10px] text-slate-400">{result.prediction.conservative.date}</div>
         </div>
@@ -298,7 +298,7 @@ function BaselineNote() {
   const stats = useContributionStats();
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600 leading-relaxed">
+    <div className="rounded-2xl border border-amber-200/70 bg-white/70 px-4 py-3 text-xs text-slate-600 leading-relaxed">
       {stats ? (
         <>
           預測誤差基線（與推算分開計算）：原始回報 {stats.rawTotal.toLocaleString()} 件、用於實際天數統計{' '}
@@ -379,7 +379,7 @@ function ActualStatsSection() {
         </div>
       )}
 
-      <div className="rounded-lg bg-slate-50 border border-slate-100 px-3 py-2 text-[11px] text-slate-500 leading-relaxed">
+      <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-[11px] text-slate-600 leading-relaxed">
         資料說明：原始回報 {stats.rawTotal.toLocaleString()} 件｜用於統計 {stats.usedTotal.toLocaleString()} 件｜
         未計入 {stats.excluded.total.toLocaleString()} 件（重複 {stats.excluded.duplicate.toLocaleString()}、
         不可能值 {stats.excluded.impossible.toLocaleString()}、超過 1095 天 {stats.excluded.overLimit.toLocaleString()}）｜
@@ -457,16 +457,17 @@ export default function PredictionReportV5({ result }: Props) {
         </div>
       </div>
 
-      <div className="space-y-6">
+      <section className="space-y-6 rounded-3xl border border-amber-200/80 border-l-4 border-l-amber-400 bg-amber-50/40 p-4 shadow-sm sm:p-6">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-base font-black text-slate-900">你的推算結果</h3>
+            <span className="h-5 w-1.5 rounded-full bg-amber-400 shrink-0" />
+            <h3 className="text-lg font-black tracking-tight text-slate-900">你的推算結果</h3>
             <NatureBadge kind="estimated" />
           </div>
           <p className="text-xs text-slate-500 mt-1 leading-relaxed">
             依你輸入的分局與申請日，以官方處理速度模擬；是估算，不是官方公布的日期。
           </p>
-          <div className="rounded-xl bg-slate-50 border border-slate-200 px-4 py-2.5 mt-3 text-xs text-slate-600">
+          <div className="rounded-xl bg-white/80 border border-amber-200/70 px-4 py-2.5 mt-3 text-xs text-slate-600">
             你的輸入：{result.bureau}・申請日 {result.userApplyDate}・已等待{' '}
             <span className="font-bold text-slate-800">{result.alreadyWaitedDays.toLocaleString()} 天</span>
             （依你輸入的申請日計算）
@@ -475,7 +476,7 @@ export default function PredictionReportV5({ result }: Props) {
 
         <RangePanel result={result} />
         <BaselineNote />
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-6">
         <div className="flex items-center gap-2 mb-4">
           <Clock className="w-4 h-4 text-emerald-600" />
           <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
@@ -525,7 +526,7 @@ export default function PredictionReportV5({ result }: Props) {
       </div>
 
       <div>
-        <p className="text-[11px] text-slate-400 mb-2">以下情境卡的天數為「自今日起的剩餘天數」，與上方預測區間的「總處理天數」口徑不同。</p>
+        <p className="text-[11px] text-slate-500 mb-2 leading-relaxed">以下情境卡的天數為「自今日起的剩餘天數」，與上方預測區間的「總處理天數」口徑不同。</p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <ScenarioCard title="樂觀" {...result.prediction.optimistic} />
           <ScenarioCard title="中間" {...result.prediction.moderate} highlight />
@@ -539,8 +540,8 @@ export default function PredictionReportV5({ result }: Props) {
         <StatCard label="目前估計剩餘量" value={result.remainingBacklog} icon={Users} color="text-blue-600" subtitle="用於換算等待時間的參考量" badge={<NatureBadge kind="estimated" />} />
       </div>
 
-      <div className="bg-white rounded-xl p-3">
-        <div className="flex items-center gap-1.5 text-slate-400 text-xs mb-2">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium mb-2">
           <Activity className="w-3 h-3" />
           申請月隊伍資料
           {result.applyMonthDataMode === 'estimated_from_latest_stats' && (
@@ -564,12 +565,13 @@ export default function PredictionReportV5({ result }: Props) {
           </div>
         )}
       </div>
-      </div>
+      </section>
 
-      <div className="space-y-6">
+      <section className="space-y-6 rounded-3xl border border-slate-300/80 border-l-4 border-l-emerald-600 bg-slate-50/70 p-4 shadow-sm sm:p-6">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-base font-black text-slate-900">實際數據（非推演）</h3>
+            <span className="h-5 w-1.5 rounded-full bg-emerald-600 shrink-0" />
+            <h3 className="text-lg font-black tracking-tight text-slate-900">實際數據（非推演）</h3>
             <NatureBadge kind="actual" />
           </div>
           <p className="text-xs text-slate-500 mt-1 leading-relaxed">
@@ -577,7 +579,7 @@ export default function PredictionReportV5({ result }: Props) {
           </p>
         </div>
 
-        <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-800 leading-relaxed">
+        <div className="rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-800 leading-relaxed">
           圖表顯示最新 6 個已公開的實際統計月份；尚未公開月份的推估值僅用於等待時間換算與下方表格標示，不納入圖表趨勢。
         </div>
 
@@ -592,12 +594,12 @@ export default function PredictionReportV5({ result }: Props) {
 
         {result.bureauRanking?.length > 0 && (
           <div>
-            <p className="text-[11px] text-slate-400 mb-2">受理、完成、未済為官方實際統計；處理壓力指數與「約 X 月量」為推算衍生值。</p>
+            <p className="text-[11px] text-slate-500 mb-2 leading-relaxed">受理、完成、未済為官方實際統計；處理壓力指數與「約 X 月量」為推算衍生值。</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <BureauBacklogRankingChart data={result.bureauRanking} />
               <BureauPressureIndexChart data={result.bureauRanking} />
               <BureauProcessedRankingChart data={result.bureauRanking} />
-              <div className="bg-white rounded-2xl border border-slate-200 p-4">
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
                 <div className="flex items-center gap-2 text-sm font-bold text-slate-900 mb-3">
                   <BarChart3 className="w-4 h-4 text-cyan-600" />
                   各局處理壓力列表
@@ -618,7 +620,7 @@ export default function PredictionReportV5({ result }: Props) {
         )}
 
         <ActualStatsSection />
-      </div>
+      </section>
 
       {result.warnings?.length > 0 && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1">
@@ -628,7 +630,7 @@ export default function PredictionReportV5({ result }: Props) {
         </div>
       )}
 
-      <div className="bg-white rounded-xl p-3">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
         <div className="flex items-center gap-1.5 text-slate-500 text-[10px] mb-1">
           <ExternalLink className="w-3 h-3" />
           資料來源
