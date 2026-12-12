@@ -29,7 +29,6 @@ export default function ContributionForm({ bureaus }: Props) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          token: 'nosae-apikey-202605',
           applyDate,
           resultDate,
           bureau,
