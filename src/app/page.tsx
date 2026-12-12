@@ -32,16 +32,22 @@ function unwrapApiData<T = any>(payload: any): T {
   return payload as T;
 }
 
-function getApiErrorMessage(payload: any, fallback: string) {
-  return (
-    payload?.message ||
-    payload?.error ||
-    payload?.data?.message ||
-    payload?.data?.error ||
-    payload?.result?.message ||
-    payload?.result?.error ||
-    fallback
-  );
+function getApiErrorMessage(payload: any, fallback: string): string {
+  // api-core 錯誤格式為 { success:false, error:{ code, message } }；
+  // 舊版直接回傳 payload.error 物件，渲染時會造成 React 錯誤。
+  const candidates = [
+    payload?.error?.message,
+    payload?.message,
+    payload?.data?.message,
+    payload?.result?.message,
+    payload?.error,
+    payload?.data?.error,
+    payload?.result?.error,
+  ];
+  for (const c of candidates) {
+    if (typeof c === 'string' && c.trim()) return c;
+  }
+  return fallback;
 }
 
 export default function HomePage() {

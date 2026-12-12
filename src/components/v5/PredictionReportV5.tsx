@@ -26,7 +26,7 @@ interface Props {
   result: V5Output;
 }
 
-const PAGE_UPDATED_AT = '2026-12-10';
+const PAGE_UPDATED_AT = '2026-12-12';
 
 function StatusBadge({ status }: { status: string }) {
   if (status === 'near_final_stage') {
@@ -354,7 +354,70 @@ function ActualStatsSection() {
   );
 }
 
-function ActualStatsSummary() {
+function moderateTotalDays(result: V5Output) {
+  return getEstimatedTotalDays(result.userApplyDate, result.prediction.moderate.date);
+}
+
+// 主畫面一行：量化「模型估計總天數」與「實際案例中位數」的落差，避免訪客把
+// 兩者誤認為同一世代的直接對照（WEB-REVIEW-01 P2-2）。細節見方法節。
+function GapSummaryLine({ result }: { result: V5Output }) {
+  const stats = useContributionStats();
+  if (!stats || !stats.overall) return null;
+  const total = moderateTotalDays(result);
+  if (total <= 0) return null;
+  const median = stats.overall.median;
+  const diff = total - median;
+  const ratio = median > 0 ? (total / median).toFixed(1) : null;
+  return (
+    <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 mt-3 leading-relaxed">
+      對照提醒：上方中間情境的總天數約 {total.toLocaleString()} 天，比實際案例中位數 {median.toLocaleString()} 天
+      {diff >= 0 ? `多約 ${diff.toLocaleString()} 天` : `少約 ${Math.abs(diff).toLocaleString()} 天`}
+      {ratio ? `（約 ${ratio} 倍）` : ''}。兩者是不同申請世代、不可直接相比，原因見頁尾「計算方法與資料說明」。
+    </p>
+  );
+}
+
+// 方法節詳細版：量化落差並說明成因與目前無法校準的限制。
+function GapExplanation({ result }: { result: V5Output }) {
+  const stats = useContributionStats();
+  if (!stats || !stats.overall) return null;
+  const total = moderateTotalDays(result);
+  const optTotal = getEstimatedTotalDays(result.userApplyDate, result.prediction.optimistic.date);
+  const consTotal = getEstimatedTotalDays(result.userApplyDate, result.prediction.conservative.date);
+  const median = stats.overall.median;
+  const periodText = stats.applyPeriod
+    ? `${stats.applyPeriod.from.slice(0, 7)} – ${stats.applyPeriod.to.slice(0, 7)}`
+    : '期間不明';
+  return (
+    <div className="rounded-2xl border border-amber-200/70 bg-amber-50/60 px-4 py-3 text-xs text-slate-600 leading-relaxed space-y-2">
+      <p className="font-bold text-slate-800">為什麼推算天數和實際案例中位數差這麼多？</p>
+      <p>
+        以你這次查詢為例：中間情境的總處理天數約 {total.toLocaleString()} 天
+        （區間 {optTotal.toLocaleString()} – {consTotal.toLocaleString()} 天），
+        而已結案回報的實際中位數是 {median.toLocaleString()} 天
+        （用於統計 {stats.overall.n.toLocaleString()} 件、申請期間 {periodText}）。
+        這不是同一個世代的數字，不能直接拿來判斷哪個「比較準」，原因有三：
+      </p>
+      <p>
+        1. 世代不同：實際案例多是較早申請、已經結案的人，當時的積壓量與處理速度和現在不同；
+        現在新申請的人排在目前的積壓隊伍後面，模型因此估出較長的等待。
+      </p>
+      <p>
+        2. 模型假設偏保守：排隊模擬假設案件大致依受理順序處理，並以最近公開月份的處理速度逐月扣除積壓；
+        尚未公開的月份還要用近期趨勢推估。實際審查不完全照順序，個案可能比模擬早、也可能更晚。
+      </p>
+      <p>
+        3. 實際樣本還太少：目前用於統計的回報只有 {stats.overall.n.toLocaleString()} 件，且是自願回報、
+        不是官方全體統計；含伺服器端預測值的誤差樣本目前 {stats.withEstimate.count.toLocaleString()} 件
+        （自 2026-12-08 起累積），還沒有足夠資料能實測模型誤差或校準參數。
+        在誤差樣本累積到可校準之前，請把推算當作「依目前積壓與速度的情境估計」，
+        把實際中位數當作「過去結案案例的參考」，兩者都不是你的保證日期。
+      </p>
+    </div>
+  );
+}
+
+function ActualStatsSummary({ result }: { result: V5Output }) {
   const stats = useContributionStats();
   if (!stats || !stats.overall) return null;
 
@@ -370,6 +433,7 @@ function ActualStatsSummary() {
         {stats.usedTotal < 30 ? '；樣本較少，僅供對照' : ''}。
         <a href="#full-stats" className="text-teal-700 underline underline-offset-2 ml-1">看完整統計</a>
       </p>
+      <GapSummaryLine result={result} />
     </div>
   );
 }
@@ -473,7 +537,7 @@ export default function PredictionReportV5({ result }: Props) {
           </p>
         </div>
 
-        <ActualStatsSummary />
+        <ActualStatsSummary result={result} />
       </section>
 
       {result.warnings?.length > 0 && (
@@ -535,6 +599,7 @@ export function MethodNotesSection({ result }: Props) {
             </div>
 
             <BaselineNote />
+            <GapExplanation result={result} />
             <ActualStatsSection />
           </div>
         </div>
